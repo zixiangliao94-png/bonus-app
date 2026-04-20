@@ -67,7 +67,7 @@ button,input,select{font-family:'Noto Sans TC',sans-serif}
       <div class="header-title" id="page-title">獎金計算機</div>
       <div class="header-sub" id="page-year"></div>
     </div>
-    <div id="sync-dot" style="width:8px;height:8px;border-radius:50%;background:#c8d8cf;flex-shrink:0" title="同步狀態"></div>
+    <div id="sync-dot" style="width:8px;height:8px;border-radius:50%;background:#b0bfb8;flex-shrink:0" title="同步狀態"></div>
   </div>
 </div>
 
@@ -707,7 +707,7 @@ const GAS_URL="https://script.google.com/macros/s/AKfycbxMhbJECBVTcTwJAjEIcjCTLN
 
 function setSyncStatus(msg,color){
   const dot=document.getElementById("sync-dot");
-  if(dot){dot.style.background=color||"#c8d8cf";}
+  if(dot){dot.style.background=color||"#b0bfb8";}
 }
 function fmtTime(){
   const n=new Date();
@@ -715,48 +715,52 @@ function fmtTime(){
 }
 
 async function autoSync(){
-  setSyncStatus("同步中…","#f59e0b");
+  setSyncStatus("同步中","#f59e0b");
   try{
-    const res=await fetch(GAS_URL,{method:"POST",body:JSON.stringify(store)});
+    const payload=JSON.stringify(store);
+    const res=await fetch(GAS_URL,{
+      method:"POST",
+      headers:{"Content-Type":"text/plain"},
+      body:payload
+    });
     const json=await res.json();
     if(json.ok){
       const t=fmtTime();
       store._lastSync=t;
       try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
-      setSyncStatus("☁️ 已同步 "+t,"#1ab87a");
-      setTimeout(()=>setSyncStatus("☁️ 已同步 "+t,"#c8d8cf"),3000);
+      setSyncStatus("ok","#0a6640");
+      setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
     } else {
-      setSyncStatus("⚠️ 同步失敗（本機已儲存）","#f59e0b");
+      setSyncStatus("fail","#f59e0b");
     }
   } catch(e){
-    setSyncStatus("📵 離線中（本機已儲存）","#9abfad");
+    setSyncStatus("offline","#9abfad");
   }
 }
 
 // 啟動時從雲端拉一次最新資料
 (async()=>{
-  setSyncStatus("連線中…","#f59e0b");
+  setSyncStatus("connecting","#f59e0b");
   try{
     const res=await fetch(GAS_URL+"?t="+Date.now());
     const json=await res.json();
     if(json.ok&&json.data){
-      // 比較時間戳，雲端較新才覆蓋
       const cloudTime=json.data._lastSync||"";
       const localTime=store._lastSync||"";
       if(cloudTime>localTime){
         store=json.data;
         try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
         buildCalcPage();buildUnpaidPage();buildTaxPage();
-        setSyncStatus("☁️ 已從雲端更新 "+fmtTime(),"#1ab87a");
-        setTimeout(()=>setSyncStatus("☁️ 已同步 "+(store._lastSync||""),"#c8d8cf"),3000);
+        setSyncStatus("ok","#0a6640");
+        setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
       } else {
-        setSyncStatus("☁️ 已同步 "+(store._lastSync||""),"#c8d8cf");
+        setSyncStatus("","#b0bfb8");
       }
     } else {
-      setSyncStatus(store._lastSync?"☁️ 已同步 "+store._lastSync:"尚未同步","#c8d8cf");
+      setSyncStatus("","#b0bfb8");
     }
   } catch(e){
-    setSyncStatus("📵 離線中（本機已儲存）","#9abfad");
+    setSyncStatus("offline","#9abfad");
   }
 })();
 
