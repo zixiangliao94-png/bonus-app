@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>獎金計算機</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet" />
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Noto Sans TC',sans-serif;background:#f2f7f4;min-height:100vh;padding-bottom:80px;overflow-x:hidden}
+button,input,select{font-family:'Noto Sans TC',sans-serif}
+.page{display:none;max-width:600px;margin:0 auto;padding:20px 16px 0}
+.page.active{display:block}
+#app-header{background:#fff;border-bottom:1px solid #e4ede8;padding:16px 20px;box-shadow:0 2px 12px rgba(0,0,0,.04);position:sticky;top:0;z-index:40}
+.header-icon{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,#1ab87a,#0d9a62);display:flex;align-items:center;justify-content:center;font-size:19px;box-shadow:0 4px 12px rgba(26,184,122,.25);flex-shrink:0}
+.header-title{font-size:15px;font-weight:900;color:#1a3329}
+.header-sub{font-size:11px;color:#9abfad}
+#bottom-nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #e4ede8;display:flex;box-shadow:0 -4px 20px rgba(0,0,0,.06);z-index:50}
+.nav-btn{flex:1;padding:12px 0 14px;border:none;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
+.nav-icon{font-size:22px}
+.nav-label{font-size:11px;color:#9abfad;font-weight:400}
+.nav-btn.active .nav-label{color:#1ab87a;font-weight:700}
+.nav-indicator{width:20px;height:3px;border-radius:2px;background:#1ab87a;margin-top:1px;display:none}
+.nav-btn.active .nav-indicator{display:block}
+.card{background:#fff;border-radius:20px;padding:22px 20px;margin-bottom:14px;box-shadow:0 2px 16px rgba(0,0,0,.05);border:1px solid #e8f0eb}
+.card-sm{background:#fff;border-radius:16px;padding:16px;margin-bottom:10px;box-shadow:0 2px 10px rgba(0,0,0,.04);border:1px solid #e8f0eb}
+.inp{width:100%;padding:8px 12px;border-radius:8px;border:1.5px solid #ddeae3;font-size:13px;outline:none;background:#fff}
+.inp:focus{border-color:#1ab87a}
+.inp-lg{width:100%;padding:12px 12px 12px 46px;background:#fff;border:1.5px solid #ddeae3;border-radius:10px;color:#1a3329;font-size:16px;outline:none}
+.inp-lg:focus{border-color:#1ab87a}
+.inp-wrap{position:relative}
+.inp-pfx{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:#aac4b5;font-size:14px;z-index:1;pointer-events:none}
+.rate-btns{display:flex;gap:6px}
+.rate-btn{flex:1;padding:10px 0;border-radius:8px;cursor:pointer;border:2px solid #e2ebe6;background:#fff;color:#8aaa98;font-size:14px;font-weight:400}
+.rate-btn.on{border-color:#1ab87a;background:#e8faf2;color:#0d7a50;font-weight:700}
+.lbl{font-size:12px;color:#7a9e8b;margin-bottom:6px;display:block;font-weight:500}
+.lbl-sm{font-size:11px;color:#9abfad;margin-bottom:4px;display:block}
+.clear-btn{padding:4px 12px;border-radius:8px;cursor:pointer;border:1.5px solid #fca5a5;background:#fff5f5;color:#d94f4f;font-size:12px;font-weight:600}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f0f4f2}
+.dl{font-size:13px;color:#6b7f75}
+.dl.ded{color:#d94f4f}
+.dl.fin{color:#0d5c3a;font-weight:700}
+.dv{font-size:13px;font-weight:500;color:#2d4a3e}
+.dv.ded{color:#d94f4f}
+.dv.fin{font-size:15px;font-weight:800;color:#0d5c3a}
+.res-final{margin-top:8px;padding:10px 14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center}
+#dialog-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+#dialog-overlay.show{display:flex}
+#dialog-box{background:#fff;border-radius:18px;padding:24px 20px;max-width:320px;width:100%;box-shadow:0 8px 40px rgba(0,0,0,.15)}
+#dialog-msg{font-size:14px;color:#1a3329;margin-bottom:20px;line-height:1.6}
+.d-cancel{flex:1;padding:11px;border-radius:10px;background:#f2f7f4;color:#6b7f75;border:none;font-size:14px;cursor:pointer}
+.d-confirm{flex:1;padding:11px;border-radius:10px;background:#d94f4f;color:#fff;border:none;font-size:14px;font-weight:700;cursor:pointer}
+.status-sel{padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;outline:none;width:100%}
+.copy-btn{padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;background:transparent;border:1px solid currentColor;opacity:.65}
+.copy-btn:hover{opacity:1}
+.tax-row{display:flex;justify-content:space-between;padding:5px 8px;border-radius:6px;margin-bottom:2px}
+.tax-row.on{background:#e8faf2}
+</style>
+</head>
+<body>
+
+<div id="app-header">
+  <div style="max-width:600px;margin:0 auto;display:flex;align-items:center;gap:10px">
+    <div class="header-icon">💰</div>
+    <div style="flex:1">
+      <div class="header-title" id="page-title">獎金計算機</div>
+      <div class="header-sub" id="page-year"></div>
+    </div>
+    <div id="sync-dot" style="width:8px;height:8px;border-radius:50%;background:#c8d8cf;flex-shrink:0" title="同步狀態"></div>
+  </div>
+</div>
+
+<div id="page-calc" class="page active"></div>
+<div id="page-unpaid" class="page"></div>
+<div id="page-tax" class="page"></div>
+
+<div id="bottom-nav">
+  <button class="nav-btn active" data-tab="calc"><span class="nav-icon">🧮</span><span class="nav-label">獎金計算</span><div class="nav-indicator"></div></button>
+  <button class="nav-btn" data-tab="unpaid"><span class="nav-icon">📋</span><span class="nav-label">未領獎金</span><div class="nav-indicator"></div></button>
+  <button class="nav-btn" data-tab="tax"><span class="nav-icon">🧾</span><span class="nav-label">報稅試算</span><div class="nav-indicator"></div></button>
+</div>
+
+<div id="dialog-overlay">
+  <div id="dialog-box">
+    <div id="dialog-msg"></div>
+    <div style="display:flex;gap:10px">
+      <button class="d-cancel" id="dlg-no">取消</button>
+      <button class="d-confirm" id="dlg-yes">確認</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ─── constants ────────────────────────────────────────────
+const RATES=[0.60,0.65,0.70,0.72];
+const KEY="bonus_app_v1";
+const CY=new Date().getFullYear()-1911;
+const TAX_BR=[
+  {max:560000,rate:.05,diff:0},{max:1260000,rate:.12,diff:39200},
+  {max:2520000,rate:.20,diff:140000},{max:4720000,rate:.30,diff:392000},
+  {max:Infinity,rate:.40,diff:864000}
+];
+const S_COLOR={"未領":"#9abfad","已領取":"#1ab87a","準備領取":"#f59e0b"};
+const S_BG={"未領":"#f2f7f4","已領取":"#e8faf2","準備領取":"#fffbf2"};
+const INIT_CASES=[
+  {id:1,name:"德謙驛全新兩房",sales:190000,commission:104954,paid:0,firstStatus:"未領",secondStatus:"未領"},
+  {id:2,name:"公園雙星三樓",sales:205500,commission:113516,paid:0,firstStatus:"未領",secondStatus:"準備領取"},
+  {id:3,name:"萬大ONE電梯三房",sales:155000,commission:85622,paid:61054,firstStatus:"已領取",secondStatus:"準備領取"},
+  {id:4,name:"新板捷境電梯兩房",sales:412500,commission:227862,paid:124288,firstStatus:"已領取",secondStatus:"準備領取"},
+  {id:5,name:"晶麒採光高樓",sales:105000,commission:61054,paid:40711,firstStatus:"已領取",secondStatus:"已領取"},
+  {id:6,name:"南一低總價二樓",sales:132000,commission:76754,paid:34888,firstStatus:"已領取",secondStatus:"準備領取"},
+  {id:7,name:"南機場公寓五樓",sales:100000,commission:58146,paid:29074,firstStatus:"已領取",secondStatus:"未領"},
+];
+
+// ─── store ────────────────────────────────────────────────
+let store=(()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}})();
+let _syncTimer=null;
+function persist(fn){
+  store=typeof fn==="function"?fn(store):fn;
+  try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
+  clearTimeout(_syncTimer);
+  _syncTimer=setTimeout(()=>autoSync(),10000);
+}
+
+// ─── utils ───────────────────────────────────────────────
+const fmtN=n=>(n==null||isNaN(n))?"NT$0":"NT$"+Math.round(n).toLocaleString("zh-TW");
+const raw=v=>parseFloat(String(v).replace(/,/g,""))||0;
+function calcBonus(amount,rate,thr){
+  if(!amount||amount<=0)return null;
+  const at=amount/1.05,af=at*.89,ac=af*rate,am=ac*.98,it=am>thr?am*.05:0;
+  return{original:amount,afterTax:at,afterFunds:af,afterCommission:ac,afterMisc:am,incomeTax:it,final:am-it,taxed:it>0};
+}
+function calcTax(net){
+  if(net<=0)return{tax:0,rateStr:"0%",bracket:"免稅"};
+  for(const b of TAX_BR)if(net<=b.max)return{tax:Math.round(net*b.rate-b.diff),rateStr:`${(b.rate*100).toFixed(0)}%`,bracket:`${(b.rate*100).toFixed(0)}% 級距`};
+}
+const rocYear=d=>{if(!d)return null;const p=d.split("/").map(Number);return p[0]||null;};
+
+// ─── stable number input ─────────────────────────────────
+// Key design: typing never triggers page re-render.
+// Calls onBlur(rawString) when user leaves the field.
+function numInp(cfg){
+  // cfg: {initRaw, className, placeholder, style, onBlur, onInput}
+  const el=document.createElement("input");
+  el.type="text"; el.inputMode="numeric";
+  if(cfg.className) el.className=cfg.className;
+  if(cfg.placeholder) el.placeholder=cfg.placeholder;
+  if(cfg.style) el.style.cssText=cfg.style;
+  let _raw=String(cfg.initRaw||"");
+  const fmt=r=>r===""?"":Number(r).toLocaleString("zh-TW");
+  el.value=fmt(_raw);
+  el.addEventListener("focus",()=>{el.value=_raw;});
+  el.addEventListener("input",()=>{
+    const r=el.value.replace(/[^0-9]/g,"");
+    _raw=r;
+    const f=fmt(r), cfe=el.value.length-el.selectionEnd;
+    el.value=f;
+    const np=Math.max(0,f.length-cfe);
+    el.setSelectionRange(np,np);
+    if(cfg.onInput) cfg.onInput(_raw);
+  });
+  el.addEventListener("blur",()=>{
+    el.value=fmt(_raw);
+    if(cfg.onBlur) cfg.onBlur(_raw);
+  });
+  el.getRaw=()=>_raw;
+  el.setRaw=r=>{_raw=String(r||"");el.value=fmt(_raw);};
+  return el;
+}
+
+// ─── dialog ──────────────────────────────────────────────
+let _dlgCb=null;
+document.getElementById("dlg-no").onclick=()=>document.getElementById("dialog-overlay").classList.remove("show");
+document.getElementById("dlg-yes").onclick=()=>{document.getElementById("dialog-overlay").classList.remove("show");_dlgCb&&_dlgCb();};
+function dlg(msg,cb){document.getElementById("dialog-msg").textContent=msg;_dlgCb=cb;document.getElementById("dialog-overlay").classList.add("show");}
+
+// ─── nav ─────────────────────────────────────────────────
+const TAB_TITLE={calc:"獎金計算機",unpaid:"未領獎金",tax:"報稅試算"};
+document.getElementById("page-year").textContent=CY+" 年度";
+document.querySelectorAll(".nav-btn").forEach(b=>{
+  b.onclick=()=>{
+    const tab=b.dataset.tab;
+    document.querySelectorAll(".nav-btn").forEach(x=>x.classList.remove("active"));
+    b.classList.add("active");
+    document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+    document.getElementById("page-"+tab).classList.add("active");
+    document.getElementById("page-title").textContent=TAB_TITLE[tab];
+  };
+});
+
+// ─── shared UI builders ──────────────────────────────────
+function resultCard(res,rate,color,hideOrig){
+  const z={original:0,afterTax:0,afterFunds:0,afterCommission:0,afterMisc:0,incomeTax:0,final:0,taxed:false};
+  const d=res||z;
+  const wrap=document.createElement("div");wrap.style.padding="4px 0";
+  function row(lbl,val,ded,fin){
+    const r=document.createElement("div");r.className="detail-row";
+    const L=document.createElement("span");L.className="dl"+(fin?" fin":ded?" ded":"");L.textContent=lbl;
+    const V=document.createElement("span");V.className="dv"+(fin?" fin":ded?" ded":"");V.textContent=val;
+    r.appendChild(L);r.appendChild(V);wrap.appendChild(r);
+  }
+  if(!hideOrig) row("原始業績",fmtN(d.original));
+  row("－ 營業稅 5%",`-${fmtN(d.original-d.afterTax)}`,true);
+  row("－ 公基金＋廣告＋營運 11%",`-${fmtN(d.afterTax-d.afterFunds)}`,true);
+  row(`× 獎金抽成 ${(rate*100).toFixed(0)}%`,fmtN(d.afterCommission));
+  row("－ 雜項 2%",`-${fmtN(d.afterCommission-d.afterMisc)}`,true);
+  if(d.taxed) row("－ 所得暫扣繳 5%",`-${fmtN(d.incomeTax)}`,true);
+  const fin=document.createElement("div");fin.className="res-final";fin.style.background=color+"14";
+  fin.innerHTML=`<span style="font-size:13px;font-weight:700;color:${color}">實領獎金</span><span style="font-size:18px;font-weight:900;color:${color}">${fmtN(d.final)}</span>`;
+  wrap.appendChild(fin);
+  if(d.taxed){const w=document.createElement("div");w.style.cssText="margin-top:6px;font-size:11px;color:#e8954a;text-align:right";w.textContent="⚠️ 已超過扣繳門檻，扣5%所得稅";wrap.appendChild(w);}
+  return wrap;
+}
+function copyBtn(getV,color,fs){
+  const wrap=document.createElement("div");wrap.style.cssText="display:flex;align-items:center;gap:6px";
+  const span=document.createElement("span");span.style.cssText=`font-size:${fs||18}px;font-weight:900;color:${color}`;
+  const btn=document.createElement("button");btn.className="copy-btn";btn.style.color=color;btn.textContent="複製";
+  btn.onclick=()=>{const t=String(Math.round(getV()));try{navigator.clipboard.writeText(t)}catch{const e=document.createElement("textarea");e.value=t;document.body.appendChild(e);e.select();document.execCommand("copy");document.body.removeChild(e);}btn.textContent="✓ 已複製";setTimeout(()=>btn.textContent="複製",1500);};
+  wrap.appendChild(span);wrap.appendChild(btn);
+  wrap.setVal=v=>{span.textContent=fmtN(v);};
+  return wrap;
+}
+function rateBtns(cur,onChange){
+  const wrap=document.createElement("div");wrap.className="rate-btns";
+  RATES.forEach(r=>{
+    const b=document.createElement("button");b.className="rate-btn"+(r===cur?" on":"");b.textContent=(r*100).toFixed(0)+"%";
+    b.onclick=()=>{wrap.querySelectorAll(".rate-btn").forEach(x=>x.classList.remove("on"));b.classList.add("on");onChange(r);};
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+function statusSel(val,onChange){
+  const sel=document.createElement("select");sel.className="status-sel";
+  sel.style.cssText=`border:1.5px solid ${S_COLOR[val]};background:${S_BG[val]};color:${S_COLOR[val]}`;
+  ["未領","已領取","準備領取"].forEach(s=>{const o=document.createElement("option");o.value=o.textContent=s;if(s===val)o.selected=true;sel.appendChild(o);});
+  sel.onchange=()=>{const v=sel.value;sel.style.borderColor=S_COLOR[v];sel.style.background=S_BG[v];sel.style.color=S_COLOR[v];onChange(v);};
+  return sel;
+}
+function labeled(lbl,el,cls){
+  const w=document.createElement("div");
+  const L=document.createElement("span");L.className=cls||"lbl";L.textContent=lbl;
+  w.appendChild(L);w.appendChild(el);return w;
+}
+function flex1(content){const d=document.createElement("div");d.style.flex="1";d.style.minWidth="0";if(typeof content==="string")d.innerHTML=content;else d.appendChild(content);return d;}
+function row(...children){const d=document.createElement("div");d.style.cssText="display:flex;gap:8px";children.forEach(c=>d.appendChild(c));return d;}
+
+// ════════════════════════════════════════════════════════
+// CALC PAGE — inputs stable, results update on blur/rate change
+// ════════════════════════════════════════════════════════
+function buildCalcPage(){
+  const con=document.getElementById("page-calc");con.innerHTML="";
+  function g(k,def){return(store.calc||{})[k]??def;}
+  function s(k,v){persist(p=>({...p,calc:{...(p.calc||{}),[k]:v}}));}
+
+  // ── threshold ──
+  const thrBar=document.createElement("div");
+  thrBar.style.cssText="display:flex;align-items:center;gap:10px;background:#fffbf2;border:1.5px solid #fde68a;border-radius:14px;padding:14px 18px;margin-bottom:14px";
+  thrBar.innerHTML=`<span style="font-size:12px;color:#b07d20;font-weight:600;white-space:nowrap">📋 ${CY}年度所得暫扣繳門檻</span>`;
+  const thrW=document.createElement("div");thrW.style.cssText="position:relative;margin-left:auto";
+  const thrPfx=document.createElement("span");thrPfx.style.cssText="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;color:#c9a84c;z-index:1;pointer-events:none";thrPfx.textContent="NT$";
+  const thrInp=numInp({initRaw:String(g("threshold",90500)),style:"padding:8px 10px 8px 38px;width:130px;background:#fff;border:1.5px solid #fcd34d;border-radius:8px;font-size:14px;font-weight:700;color:#92610d;outline:none",
+    onBlur:v=>{s("threshold",parseInt(v)||0);refreshCalc();}});
+  thrW.appendChild(thrPfx);thrW.appendChild(thrInp);thrBar.appendChild(thrW);con.appendChild(thrBar);
+
+  // ── buy card ──
+  const buyCard=document.createElement("div");buyCard.className="card";
+  let openBuy=g("openBuy",false);
+  const buyHdr=document.createElement("div");buyHdr.style.cssText="display:flex;align-items:center;justify-content:space-between";
+  const buyToggle=document.createElement("div");buyToggle.style.cssText="font-size:13px;font-weight:800;color:#2d4a3e;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none";
+  const bIco=document.createElement("div");bIco.style.cssText="width:26px;height:26px;border-radius:7px;background:#e8faf2;display:flex;align-items:center;justify-content:center;font-size:14px";bIco.textContent="🏡";
+  const bArrow=document.createElement("span");bArrow.style.cssText="font-size:12px;color:#9abfad";bArrow.textContent=openBuy?"▲":"▼";
+  buyToggle.appendChild(bIco);buyToggle.appendChild(document.createTextNode("買賣佣收 "));buyToggle.appendChild(bArrow);
+  const buyBody=document.createElement("div");buyBody.style.cssText="margin-top:16px;display:"+(openBuy?"block":"none");
+  buyToggle.onclick=()=>{openBuy=!openBuy;s("openBuy",openBuy);bArrow.textContent=openBuy?"▲":"▼";buyBody.style.display=openBuy?"block":"none";};
+  const bClear=document.createElement("button");bClear.className="clear-btn";bClear.textContent="清除";
+  bClear.onclick=()=>{persist(p=>({...p,calc:{...(p.calc||{}),totalSales:"",sales1:"",sharedRate:0.70}}));tsInp.setRaw("");s1Inp.setRaw("");refreshCalc();};
+  buyHdr.appendChild(buyToggle);buyHdr.appendChild(bClear);buyCard.appendChild(buyHdr);
+
+  // total sales
+  const tsW=document.createElement("div");tsW.className="inp-wrap";
+  const tsPfx=document.createElement("span");tsPfx.className="inp-pfx";tsPfx.textContent="NT$";
+  const tsInp=numInp({className:"inp-lg",initRaw:String(g("totalSales","")),onBlur:v=>{s("totalSales",v);refreshCalc();}});
+  tsW.appendChild(tsPfx);tsW.appendChild(tsInp);
+  buyBody.appendChild(labeled("總業績",tsW));
+
+  // rate
+  let sharedRate=g("sharedRate",0.70);
+  const rateW=document.createElement("div");rateW.style.marginBottom="14px";
+  const rateLbl=document.createElement("span");rateLbl.className="lbl";rateLbl.textContent="獎金抽成";
+  const rBtns=rateBtns(sharedRate,v=>{sharedRate=v;s("sharedRate",v);refreshCalc();});
+  rateW.appendChild(rateLbl);rateW.appendChild(rBtns);buyBody.appendChild(rateW);
+
+  // total fee result area
+  const tfLbl=document.createElement("span");tfLbl.className="lbl";tfLbl.textContent="總佣收";
+  const tfBox=document.createElement("div");tfBox.id="c-tf";
+  const tfW=document.createElement("div");tfW.style.marginBottom="20px";tfW.appendChild(tfLbl);tfW.appendChild(tfBox);buyBody.appendChild(tfW);
+
+  // s1
+  const s1Card=document.createElement("div");s1Card.id="c-s1card";s1Card.style.cssText="border-radius:14px;padding:16px;margin-bottom:12px";
+  s1Card.innerHTML=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px"><span style="font-size:15px">🥇</span><span style="font-size:13px;font-weight:700;color:#2d4a3e">第一次佣收</span></div>`;
+  const s1W=document.createElement("div");s1W.className="inp-wrap";
+  const s1Pfx=document.createElement("span");s1Pfx.className="inp-pfx";s1Pfx.textContent="NT$";
+  const s1Inp=numInp({className:"inp-lg",initRaw:String(g("sales1","")),onBlur:v=>{s("sales1",v);refreshCalc();}});
+  s1W.appendChild(s1Pfx);s1W.appendChild(s1Inp);
+  s1Card.appendChild(labeled("業績金額",s1W));
+  const s1Res=document.createElement("div");s1Res.id="c-s1res";s1Card.appendChild(s1Res);
+  buyBody.appendChild(s1Card);
+
+  // s2
+  const s2Card=document.createElement("div");s2Card.style.cssText="background:#f8fafc;border:1.5px solid #d8e5ed;border-radius:14px;padding:16px";
+  s2Card.innerHTML=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px"><span style="font-size:15px">🥈</span><span style="font-size:13px;font-weight:700;color:#2d3f4a">第二次佣收</span></div>`;
+  const s2Disp=document.createElement("div");s2Disp.id="c-s2disp";
+  s2Card.appendChild(labeled("業績金額（自動計算）",s2Disp));
+  const s2Res=document.createElement("div");s2Res.id="c-s2res";s2Card.appendChild(s2Res);
+  buyBody.appendChild(s2Card);
+
+  buyCard.appendChild(buyBody);con.appendChild(buyCard);
+
+  // ── rent card ──
+  const rentCard=document.createElement("div");rentCard.className="card";
+  let openRent=g("openRent",false);
+  const rentHdr=document.createElement("div");rentHdr.style.cssText="display:flex;align-items:center;justify-content:space-between";
+  const rentToggle=document.createElement("div");rentToggle.style.cssText="font-size:13px;font-weight:800;color:#2d4a3e;display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none";
+  const rIco=document.createElement("div");rIco.style.cssText="width:26px;height:26px;border-radius:7px;background:#f2eeff;display:flex;align-items:center;justify-content:center;font-size:14px";rIco.textContent="🏠";
+  const rArrow=document.createElement("span");rArrow.style.cssText="font-size:12px;color:#9abfad";rArrow.textContent=openRent?"▲":"▼";
+  rentToggle.appendChild(rIco);rentToggle.appendChild(document.createTextNode("租案獎金 "));rentToggle.appendChild(rArrow);
+  const rentBody=document.createElement("div");rentBody.style.cssText="margin-top:16px;display:"+(openRent?"block":"none");
+  rentToggle.onclick=()=>{openRent=!openRent;s("openRent",openRent);rArrow.textContent=openRent?"▲":"▼";rentBody.style.display=openRent?"block":"none";};
+  const rClear=document.createElement("button");rClear.className="clear-btn";rClear.textContent="清除";
+  rClear.onclick=()=>{persist(p=>({...p,calc:{...(p.calc||{}),rentAmount:"",rateRent:0.70}}));rInp.setRaw("");refreshCalc();};
+  rentHdr.appendChild(rentToggle);rentHdr.appendChild(rClear);rentCard.appendChild(rentHdr);
+
+  const rW=document.createElement("div");rW.className="inp-wrap";
+  const rPfx=document.createElement("span");rPfx.className="inp-pfx";rPfx.textContent="NT$";
+  const rInp=numInp({className:"inp-lg",initRaw:String(g("rentAmount","")),onBlur:v=>{s("rentAmount",v);refreshCalc();}});
+  rW.appendChild(rPfx);rW.appendChild(rInp);
+  rentBody.appendChild(labeled("業績金額",rW));
+
+  let rateRent=g("rateRent",0.70);
+  const rrW=document.createElement("div");rrW.style.marginBottom="14px";
+  const rrLbl=document.createElement("span");rrLbl.className="lbl";rrLbl.textContent="獎金抽成";
+  const rrBtns=rateBtns(rateRent,v=>{rateRent=v;s("rateRent",v);refreshCalc();});
+  rrW.appendChild(rrLbl);rrW.appendChild(rrBtns);rentBody.appendChild(rrW);
+
+  const rfLbl=document.createElement("span");rfLbl.className="lbl";rfLbl.textContent="租案佣收";
+  const rfBox=document.createElement("div");rfBox.id="c-rf";
+  const rfW=document.createElement("div");rfW.style.marginBottom="14px";rfW.appendChild(rfLbl);rfW.appendChild(rfBox);rentBody.appendChild(rfW);
+
+  const detCard=document.createElement("div");detCard.style.cssText="background:#f8f6ff;border:1.5px solid #e2daff;border-radius:14px;padding:16px";
+  detCard.innerHTML=`<div style="display:flex;align-items:center;gap:6px;margin-bottom:12px"><span style="font-size:15px">🏠</span><span style="font-size:13px;font-weight:700;color:#3b2a6e">計算明細</span></div>`;
+  const detBox=document.createElement("div");detBox.style.cssText="background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #e2daff";
+  const detRes=document.createElement("div");detRes.id="c-rdet";detBox.appendChild(detRes);detCard.appendChild(detBox);rentBody.appendChild(detCard);
+  rentCard.appendChild(rentBody);con.appendChild(rentCard);
+
+  // fee structure
+  con.insertAdjacentHTML("beforeend",`<div style="padding:14px 18px;background:rgba(255,255,255,.7);border-radius:12px;border:1px solid #e4ede8;margin-bottom:8px"><div style="font-size:11px;color:#9abfad;margin-bottom:8px;font-weight:700">費用結構</div><div style="display:flex;gap:6px;flex-wrap:wrap">${[["營業稅","5%","#ef6b6b"],["公基金","2%","#e8954a"],["廣告基金","2%","#e8954a"],["營運管理費","7%","#e8954a"],["雜項","2%","#ef6b6b"],["所得暫扣繳","5%*","#c9a84c"]].map(([l,p,c])=>`<div style="display:flex;align-items:center;gap:4px;padding:4px 9px;background:#f5f8f6;border-radius:6px;font-size:11px"><span style="color:#8aaa98">${l}</span><span style="color:${c};font-weight:700">${p}</span></div>`).join("")}</div><div style="font-size:11px;color:#b0c9bc;margin-top:6px">* 所得暫扣繳僅在每筆實領超過設定門檻時扣繳</div></div>`);
+
+  // ── refreshCalc: only updates result DOM nodes, never touches inputs ──
+  function refreshCalc(){
+    const thr=((store.calc||{}).threshold)??90500;
+    const tsRaw=String((store.calc||{}).totalSales||"");
+    const s1Raw=String((store.calc||{}).sales1||"");
+    const sr=(store.calc||{}).sharedRate??0.70;
+    const raRaw=String((store.calc||{}).rentAmount||"");
+    const rr=(store.calc||{}).rateRent??0.70;
+
+    const tn=raw(tsRaw),s1n=raw(s1Raw);
+    const exceeds=tn>0&&s1n>tn;
+    const s2n=Math.max(0,tn-s1n);
+    const r1=s1n>0&&!exceeds?calcBonus(s1n,sr,thr):null;
+    const r2=s2n>0?calcBonus(s2n,sr,thr):null;
+    const rRent=raw(raRaw)>0?calcBonus(raw(raRaw),rr,thr):null;
+    const fee=(r1?.final||0)+(r2?.final||0);
+    const taxT=(r1?.incomeTax||0)+(r2?.incomeTax||0);
+
+    // s1 card border
+    document.getElementById("c-s1card").style.cssText=`background:${exceeds?"#fff":"#f8fcfa"};border:1.5px solid ${exceeds?"#fca5a5":"#d8ede3"};border-radius:14px;padding:16px;margin-bottom:12px`;
+
+    // total fee
+    const tf=document.getElementById("c-tf");tf.innerHTML="";
+    tf.style.cssText=`padding:12px 16px;background:${fee>0?"#e8faf2":"#f8fbf9"};border:1.5px solid ${fee>0?"#a8e8c8":"#e2ebe6"};border-radius:10px`;
+    const cb=copyBtn(()=>fee,fee>0?"#0d7a50":"#9abfad");cb.setVal(fee);tf.appendChild(cb);
+    const sub=document.createElement("div");sub.style.cssText="margin-top:8px;padding-top:8px;border-top:1px solid #e2ebe6";
+    const r1row=document.createElement("div");r1row.style.cssText="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#4a9a70;margin-bottom:4px";
+    const r1cb=copyBtn(()=>r1?.final||0,"#1ab87a",13);r1cb.setVal(r1?.final||0);
+    r1row.innerHTML="<span>第一次佣收</span>";r1row.appendChild(r1cb);sub.appendChild(r1row);
+    const r2row=document.createElement("div");r2row.style.cssText="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#4a9a70";
+    const r2cb=copyBtn(()=>r2?.final||0,"#3b9edd",13);r2cb.setVal(r2?.final||0);
+    r2row.innerHTML="<span>第二次佣收</span>";r2row.appendChild(r2cb);sub.appendChild(r2row);
+    if(taxT>0) sub.insertAdjacentHTML("beforeend",`<div style="display:flex;justify-content:space-between;font-size:12px;color:#e8954a;margin-top:6px;padding-top:6px;border-top:1px solid #e2ebe6"><span>所得暫扣繳合計</span><span style="font-weight:700">-${fmtN(taxT)}</span></div>`);
+    tf.appendChild(sub);
+
+    // s1 result
+    const s1r=document.getElementById("c-s1res");s1r.innerHTML="";
+    if(exceeds){s1r.innerHTML=`<div style="font-size:12px;color:#d94f4f;margin-bottom:10px;padding:6px 10px;background:#fff5f5;border-radius:8px">⚠️ 第一次業績不能超過總業績 ${fmtN(tn)}</div>`;}
+    else{const b=document.createElement("div");b.style.cssText="background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #e8f0eb";b.appendChild(resultCard(r1,sr,"#1ab87a"));s1r.appendChild(b);}
+
+    // s2 display
+    const s2d=document.getElementById("c-s2disp");s2d.innerHTML="";
+    const s2v=exceeds?0:(s2n>0?s2n:0);
+    const ro=document.createElement("div");ro.style.cssText="padding:12px 16px;background:#f3faf7;border:1.5px solid #c8e8d8;border-radius:10px";
+    ro.innerHTML=`<span style="font-size:16px;font-weight:700;color:#1ab87a">NT$${Number(s2v).toLocaleString("zh-TW")}</span>`;
+    s2d.appendChild(ro);
+    if(tn>0&&s1n>0&&!exceeds){const st=document.createElement("div");st.style.cssText="font-size:11px;color:#9abfad;margin-top:4px";st.textContent=`${fmtN(tn)} − ${fmtN(s1n)}`;s2d.appendChild(st);}
+    const s2r=document.getElementById("c-s2res");s2r.innerHTML="";
+    if(!exceeds){const b=document.createElement("div");b.style.cssText="background:#fff;border-radius:10px;padding:12px 14px;border:1px solid #e8eef0";b.appendChild(resultCard(r2,sr,"#3b9edd"));s2r.appendChild(b);}
+
+    // rent result
+    const rf=document.getElementById("c-rf");rf.innerHTML="";
+    const rfBox2=document.createElement("div");rfBox2.style.cssText=`padding:12px 16px;background:${rRent?"#f3f0ff":"#f8f7ff"};border:1.5px solid ${rRent?"#c4b5fd":"#e2daff"};border-radius:10px`;
+    rfBox2.innerHTML=`<div style="font-size:18px;font-weight:900;color:${rRent?"#5b21b6":"#b0a0d6"}">${fmtN(rRent?.final||0)}</div>`;
+    if(rRent?.taxed) rfBox2.insertAdjacentHTML("beforeend",`<div style="margin-top:8px;padding-top:8px;border-top:1px solid #ddd6fe"><div style="display:flex;justify-content:space-between;font-size:12px;color:#e8954a"><span>所得暫扣繳</span><span style="font-weight:700">-${fmtN(rRent.incomeTax)}</span></div></div>`);
+    rf.appendChild(rfBox2);
+    const rd=document.getElementById("c-rdet");rd.innerHTML="";rd.appendChild(resultCard(rRent,rr,"#7c5cdb",true));
+  }
+
+  refreshCalc();
+}
+
+// ════════════════════════════════════════════════════════
+// UNPAID PAGE
+// ════════════════════════════════════════════════════════
+function buildUnpaidPage(){
+  const con=document.getElementById("page-unpaid");con.innerHTML="";
+  const cases=store.cases||JSON.parse(JSON.stringify(INIT_CASES));
+
+  let comm=0,ready=0,paid2=0;
+  cases.forEach(c=>{
+    const f=c.firstComm??Math.round(c.commission/2),sc=c.commission-f;
+    comm+=c.commission;
+    if(c.firstStatus==="準備領取")ready+=f;
+    if(c.secondStatus==="準備領取")ready+=sc;
+    if(c.firstStatus==="已領取")paid2+=f;
+    if(c.secondStatus==="已領取")paid2+=sc;
+  });
+  const pending=comm-paid2-ready;
+
+  const sumCard=document.createElement("div");sumCard.className="card";
+  sumCard.innerHTML=`<div style="font-size:13px;font-weight:800;color:#2d4a3e;margin-bottom:14px">📊 處理中物件總覽</div><div style="display:flex;gap:10px;margin-bottom:10px"><div style="flex:1;background:#f8fbf9;border-radius:12px;padding:12px 14px;border:1px solid #e2ebe6;min-width:0"><div style="font-size:11px;color:#9abfad;margin-bottom:4px">總佣收</div><div style="font-size:15px;font-weight:900;color:#2d4a3e">${fmtN(comm)}</div></div><div style="flex:1;background:#fffbf2;border-radius:12px;padding:12px 14px;border:1px solid #fde68a;min-width:0"><div style="font-size:11px;color:#b07d20;margin-bottom:4px">準備領取</div><div style="font-size:15px;font-weight:900;color:#b07d20">${fmtN(ready)}</div></div></div><div style="background:#fff5f5;border-radius:12px;padding:12px 14px;border:1px solid #fca5a5"><div style="font-size:11px;color:#d94f4f;margin-bottom:4px">總佣收未領</div><div style="font-size:18px;font-weight:900;color:#d94f4f">${fmtN(pending)}</div></div>`;
+  con.appendChild(sumCard);
+
+  let showCases=store._showCases??false;
+  const togEl=document.createElement("div");
+  togEl.style.cssText="display:flex;align-items:center;justify-content:space-between;background:#fff;border-radius:16px;padding:14px 18px;margin-bottom:10px;box-shadow:0 2px 10px rgba(0,0,0,.04);border:1px solid #e8f0eb;cursor:pointer;user-select:none";
+  const togArrow=document.createElement("span");togArrow.style.cssText="font-size:12px;color:#9abfad";togArrow.textContent=showCases?"▲":"▼";
+  togEl.innerHTML=`<span style="font-size:13px;font-weight:800;color:#2d4a3e">📁 物件明細（${cases.length} 筆）</span>`;togEl.appendChild(togArrow);
+  const cList=document.createElement("div");cList.style.display=showCases?"block":"none";
+  togEl.onclick=()=>{showCases=!showCases;persist(p=>({...p,_showCases:showCases}));togArrow.textContent=showCases?"▲":"▼";cList.style.display=showCases?"block":"none";};
+  con.appendChild(togEl);
+  cases.forEach(c=>cList.appendChild(buildCaseCard(c)));
+  con.appendChild(cList);
+  buildAddCase(con);
+}
+
+function updateCase(id,k,v){persist(p=>({...p,cases:(p.cases||JSON.parse(JSON.stringify(INIT_CASES))).map(c=>c.id===id?{...c,[k]:v}:c)}));}
+
+function buildCaseCard(c){
+  const fc=c.firstComm??Math.round(c.commission/2);
+  const sc2=c.commission-fc;
+  const pA=(c.firstStatus==="已領取"?fc:0)+(c.secondStatus==="已領取"?sc2:0);
+  const rA=(c.firstStatus==="準備領取"?fc:0)+(c.secondStatus==="準備領取"?sc2:0);
+  const unp=c.commission-pA-rA;
+
+  const card=document.createElement("div");card.className="card-sm";
+
+  // header row
+  const hdr=document.createElement("div");hdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px";
+  const nameDiv=document.createElement("div");nameDiv.style.cssText="font-size:14px;font-weight:700;color:#1a3329;flex:1";nameDiv.textContent=c.name;
+  const btnG=document.createElement("div");btnG.style.cssText="display:flex;gap:6px;flex-shrink:0";
+
+  // edit section
+  let editing=false;
+  const editSec=document.createElement("div");editSec.style.cssText="background:#f8fbf9;border-radius:10px;padding:12px;margin-bottom:10px;border:1px solid #ddeae3;display:none";
+
+  const editBtn=document.createElement("button");editBtn.style.cssText="padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #c8e0d0;background:#f8fbf9;color:#1ab87a";editBtn.textContent="✏️ 編輯";
+  editBtn.onclick=()=>{editing=!editing;editSec.style.display=editing?"block":"none";editBtn.style.background=editing?"#e8faf2":"#f8fbf9";};
+
+  const saveBtn=document.createElement("button");saveBtn.style.cssText="padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #93c5fd;background:#eff6ff;color:#2563eb";saveBtn.textContent="📂 保存";
+  saveBtn.onclick=()=>dlg(`「${c.name}」的已領取記錄將保留在報稅申報，但從未領獎金列表移除。確定嗎？`,()=>{
+    const nr=[];
+    if(c.firstStatus==="已領取") nr.push({id:`${c.id}-1`,name:`${c.name}（一）`,amount:fc,date:c.firstDate||"",incomeYear:rocYear(c.firstDate),type:"買賣"});
+    if(c.secondStatus==="已領取") nr.push({id:`${c.id}-2`,name:`${c.name}（二）`,amount:sc2,date:c.secondDate||"",incomeYear:rocYear(c.secondDate),type:"買賣"});
+    persist(p=>({...p,taxRecords:[...(p.taxRecords||[]),...nr],cases:(p.cases||JSON.parse(JSON.stringify(INIT_CASES))).filter(x=>x.id!==c.id)}));
+    buildUnpaidPage();buildTaxPage();
+  });
+
+  const delBtn=document.createElement("button");delBtn.style.cssText="padding:4px 10px;border-radius:8px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #fca5a5;background:#fff5f5;color:#d94f4f";delBtn.textContent="🗑 刪除";
+  delBtn.onclick=()=>dlg(`「${c.name}」所有資料將永久刪除。確定嗎？`,()=>{persist(p=>({...p,cases:(p.cases||JSON.parse(JSON.stringify(INIT_CASES))).filter(x=>x.id!==c.id)}));buildUnpaidPage();});
+
+  btnG.appendChild(editBtn);btnG.appendChild(saveBtn);btnG.appendChild(delBtn);
+  hdr.appendChild(nameDiv);hdr.appendChild(btnG);card.appendChild(hdr);
+
+  // edit form — all inputs use numInp; no re-render on type
+  const enInp=document.createElement("input");enInp.type="text";enInp.className="inp";enInp.style.cssText="width:100%;margin-bottom:8px";enInp.value=c.name;
+  const eSInp=numInp({className:"inp",initRaw:String(c.sales)});
+  const eCInp=numInp({className:"inp",initRaw:String(c.commission),onBlur:()=>reSecVal()});
+  const eFInp=numInp({className:"inp",initRaw:String(fc),onBlur:()=>reSecVal()});
+  const eSecVal=document.createElement("div");eSecVal.style.cssText="padding:8px 12px;background:#f3faf7;border:1.5px solid #c8e8d8;border-radius:8px;font-size:13px;font-weight:700;color:#1ab87a";
+  function reSecVal(){eSecVal.textContent=Math.max(0,raw(eCInp.getRaw())-raw(eFInp.getRaw())).toLocaleString("zh-TW");}
+  reSecVal();
+
+  const eRow1=document.createElement("div");eRow1.style.cssText="display:flex;gap:8px;margin-bottom:8px";
+  const esD=document.createElement("div");esD.style.flex="1";esD.innerHTML=`<div class="lbl-sm">案件業績</div>`;esD.appendChild(eSInp);
+  const ecD=document.createElement("div");ecD.style.flex="1";ecD.innerHTML=`<div class="lbl-sm">總佣收</div>`;ecD.appendChild(eCInp);
+  eRow1.appendChild(esD);eRow1.appendChild(ecD);
+  const eRow2=document.createElement("div");eRow2.style.cssText="display:flex;gap:8px;margin-bottom:12px";
+  const efD=document.createElement("div");efD.style.flex="1";efD.innerHTML=`<div class="lbl-sm">第一次佣收（首款）</div>`;efD.appendChild(eFInp);
+  const esD2=document.createElement("div");esD2.style.flex="1";esD2.innerHTML=`<div class="lbl-sm">第二次佣收（尾款）</div>`;esD2.appendChild(eSecVal);esD2.insertAdjacentHTML("beforeend",`<div style="font-size:10px;color:#9abfad;margin-top:3px">總佣收 − 第一次</div>`);
+  eRow2.appendChild(efD);eRow2.appendChild(esD2);
+
+  const eBtns=document.createElement("div");eBtns.style.cssText="display:flex;gap:8px";
+  const eSave=document.createElement("button");eSave.style.cssText="flex:1;padding:9px;border-radius:9px;background:#1ab87a;color:#fff;border:none;font-size:13px;font-weight:700;cursor:pointer";eSave.textContent="儲存";
+  eSave.onclick=()=>{updateCase(c.id,"name",enInp.value);updateCase(c.id,"sales",raw(eSInp.getRaw()));updateCase(c.id,"commission",raw(eCInp.getRaw()));updateCase(c.id,"firstComm",raw(eFInp.getRaw()));nameDiv.textContent=enInp.value;editing=false;editSec.style.display="none";editBtn.style.background="#f8fbf9";};
+  const eCanc=document.createElement("button");eCanc.style.cssText="flex:1;padding:9px;border-radius:9px;background:#f2f7f4;color:#6b7f75;border:none;font-size:13px;cursor:pointer";eCanc.textContent="取消";
+  eCanc.onclick=()=>{editing=false;editSec.style.display="none";editBtn.style.background="#f8fbf9";};
+  eBtns.appendChild(eSave);eBtns.appendChild(eCanc);
+
+  const enW=document.createElement("div");enW.style.marginBottom="8px";enW.innerHTML=`<div class="lbl-sm">案名</div>`;enW.appendChild(enInp);
+  editSec.appendChild(enW);editSec.appendChild(eRow1);editSec.appendChild(eRow2);editSec.appendChild(eBtns);
+  card.appendChild(editSec);
+
+  // stats
+  const statsRow=document.createElement("div");statsRow.style.cssText="display:flex;gap:8px;margin-bottom:10px";
+  [["案件業績",fmtN(c.sales),"#f8fbf9","#e2ebe6","#2d4a3e"],["實際佣收",fmtN(c.commission),"#f8fbf9","#e2ebe6","#2d4a3e"],
+   ["未領金額",fmtN(unp),unp>0?"#fff5f5":"#e8faf2",unp>0?"#fca5a5":"#a8e8c8",unp>0?"#d94f4f":"#1ab87a"]
+  ].forEach(([l,v,bg,bd,co])=>statsRow.insertAdjacentHTML("beforeend",`<div style="flex:1;background:${bg};border-radius:8px;padding:8px 10px;border:1px solid ${bd}"><div style="font-size:10px;color:${co};margin-bottom:2px">${l}</div><div style="font-size:13px;font-weight:700;color:${co}">${v}</div></div>`));
+  card.appendChild(statsRow);
+
+  // status rows
+  const sRow=document.createElement("div");sRow.style.cssText="display:flex;gap:8px";
+  [{lbl:"首款",comm:fc,sk:"firstStatus",dk:"firstDate",status:c.firstStatus,date:c.firstDate},
+   {lbl:"尾款",comm:sc2,sk:"secondStatus",dk:"secondDate",status:c.secondStatus,date:c.secondDate}
+  ].forEach(item=>{
+    const col=document.createElement("div");col.style.cssText="flex:1;background:#f8fbf9;border-radius:8px;padding:8px 10px";
+    col.insertAdjacentHTML("beforeend",`<div style="font-size:10px;color:#9abfad;margin-bottom:6px">${item.lbl} ${fmtN(item.comm)}</div>`);
+    const dateWrap=document.createElement("div");dateWrap.style.display=item.status==="已領取"?"block":"none";
+    dateWrap.innerHTML=`<div style="font-size:10px;color:#9abfad;margin-top:6px;margin-bottom:3px">領取日期（民國）</div>`;
+    const dInp=document.createElement("input");dInp.type="text";dInp.inputMode="numeric";dInp.placeholder=`${CY}/MM/DD`;dInp.value=item.date||"";
+    dInp.style.cssText="width:100%;padding:6px 10px;border-radius:7px;border:1.5px solid #c8e8d8;font-size:12px;outline:none;background:#f8fdf9;box-sizing:border-box";
+    dInp.oninput=e=>e.target.value=e.target.value.replace(/[^0-9/]/g,"");
+    dInp.onblur=e=>updateCase(c.id,item.dk,e.target.value);
+    dateWrap.appendChild(dInp);
+    const sel=statusSel(item.status,v=>{updateCase(c.id,item.sk,v);if(v!=="已領取")updateCase(c.id,item.dk,"");dateWrap.style.display=v==="已領取"?"block":"none";});
+    col.appendChild(sel);col.appendChild(dateWrap);sRow.appendChild(col);
+  });
+  card.appendChild(sRow);
+  return card;
+}
+
+function buildAddCase(con){
+  const showAdd=store._showAdd??false;
+  const dN=store.draftName??"",dS=store.draftSales??"",dC=store.draftComm??"",dF=store.draftFirst??"";
+
+  if(showAdd){
+    const aCard=document.createElement("div");aCard.style.cssText="background:#fff;border-radius:16px;padding:16px;margin-bottom:10px;border:1.5px solid #1ab87a";
+    const aHdr=document.createElement("div");aHdr.style.cssText="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px";
+    aHdr.innerHTML=`<div style="font-size:13px;font-weight:700;color:#2d4a3e">新增案件</div>`;
+    const aClear=document.createElement("button");aClear.style.cssText="padding:3px 10px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1.5px solid #fca5a5;background:#fff5f5;color:#d94f4f";aClear.textContent="清除";
+    aClear.onclick=()=>{persist(p=>({...p,draftName:"",draftSales:"",draftComm:"",draftFirst:""}));aNInp.value="";aSInp.setRaw("");aCInp.setRaw("");aFInp.setRaw("");refreshSec();};
+    aHdr.appendChild(aClear);aCard.appendChild(aHdr);
+
+    const aNInp=document.createElement("input");aNInp.type="text";aNInp.className="inp";aNInp.style.cssText="width:100%;margin-bottom:8px";aNInp.placeholder="案名";aNInp.value=dN;
+    aNInp.oninput=e=>persist(p=>({...p,draftName:e.target.value}));
+    aCard.appendChild(aNInp);
+
+    const aSInp=numInp({className:"inp",initRaw:dS,onBlur:v=>persist(p=>({...p,draftSales:v}))});
+    const aCInp=numInp({className:"inp",initRaw:dC,onBlur:v=>{persist(p=>({...p,draftComm:v}));refreshSec();}});
+    const aFInp=numInp({className:"inp",initRaw:dF,onBlur:v=>{persist(p=>({...p,draftFirst:v}));refreshSec();}});
+    const aSecDisp=document.createElement("div");
+    function refreshSec(){
+      const cn=raw(aCInp.getRaw()),fn=raw(aFInp.getRaw());
+      const exc=aFInp.getRaw()!==""&&fn>cn;
+      aSecDisp.style.cssText=`padding:8px 12px;background:${exc?"#fff5f5":"#f3faf7"};border:1.5px solid ${exc?"#fca5a5":"#c8e8d8"};border-radius:8px;font-size:13px;font-weight:700;color:${exc?"#d94f4f":"#1ab87a"}`;
+      aSecDisp.textContent=exc?"超出總佣收！":Math.max(0,cn-fn).toLocaleString("zh-TW");
+    }
+    refreshSec();
+
+    const aRow1=document.createElement("div");aRow1.style.cssText="display:flex;gap:8px;margin-bottom:8px";
+    const asD=document.createElement("div");asD.style.flex="1";asD.innerHTML=`<div class="lbl-sm">案件業績</div>`;asD.appendChild(aSInp);
+    const acD=document.createElement("div");acD.style.flex="1";acD.innerHTML=`<div class="lbl-sm">總佣收</div>`;acD.appendChild(aCInp);
+    aRow1.appendChild(asD);aRow1.appendChild(acD);
+
+    const aRow2=document.createElement("div");aRow2.style.cssText="display:flex;gap:8px;margin-bottom:12px";
+    const afD=document.createElement("div");afD.style.flex="1";afD.innerHTML=`<div class="lbl-sm">第一次佣收（首款）</div>`;afD.appendChild(aFInp);
+    const asD2=document.createElement("div");asD2.style.flex="1";asD2.innerHTML=`<div class="lbl-sm">第二次佣收（尾款）</div>`;asD2.appendChild(aSecDisp);asD2.insertAdjacentHTML("beforeend",`<div style="font-size:10px;color:#9abfad;margin-top:3px">總佣收 − 第一次</div>`);
+    aRow2.appendChild(afD);aRow2.appendChild(asD2);
+
+    const aBtns=document.createElement("div");aBtns.style.cssText="display:flex;gap:8px";
+    const doAdd=document.createElement("button");doAdd.style.cssText="flex:1;padding:11px;border-radius:10px;background:#1ab87a;color:#fff;border:none;font-size:14px;font-weight:700;cursor:pointer";doAdd.textContent="新增";
+    doAdd.onclick=()=>{
+      const name=aNInp.value.trim(),cn=raw(aCInp.getRaw()),fn=raw(aFInp.getRaw());
+      if(!name||(aFInp.getRaw()!==""&&fn>cn))return;
+      persist(p=>({...p,cases:[...(p.cases||JSON.parse(JSON.stringify(INIT_CASES))),{id:Date.now(),name,sales:raw(aSInp.getRaw()),commission:cn,firstComm:fn,paid:0,firstStatus:"未領",secondStatus:"未領"}],draftName:"",draftSales:"",draftComm:"",draftFirst:"",_showAdd:false}));
+      buildUnpaidPage();
+    };
+    const doCanc=document.createElement("button");doCanc.style.cssText="flex:1;padding:11px;border-radius:10px;background:#f2f7f4;color:#6b7f75;border:none;font-size:14px;cursor:pointer";doCanc.textContent="收起";
+    doCanc.onclick=()=>{persist(p=>({...p,_showAdd:false}));buildUnpaidPage();};
+    aBtns.appendChild(doAdd);aBtns.appendChild(doCanc);
+
+    aCard.appendChild(aRow1);aCard.appendChild(aRow2);aCard.appendChild(aBtns);
+    con.appendChild(aCard);
+  } else {
+    const trig=document.createElement("button");
+    trig.style.cssText="width:100%;padding:14px;border-radius:14px;background:#fff;border:1.5px dashed #a8d8b8;color:#1ab87a;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px;box-sizing:border-box";
+    trig.textContent=`＋ 新增案件${(dN||dS||dC)?"（草稿保留中）":""}`;
+    trig.onclick=()=>{persist(p=>({...p,_showAdd:true}));buildUnpaidPage();};
+    con.appendChild(trig);
+  }
+}
+
+// ════════════════════════════════════════════════════════
+// TAX PAGE
+// ════════════════════════════════════════════════════════
+function buildTaxPage(){
+  const con=document.getElementById("page-tax");con.innerHTML="";
+  const iY=store.taxIncomeYear??(CY-1);
+  const fY=iY+1;
+  const ded=store.taxDeduction??446000;
+  const recs=store.taxRecords||[];
+  const yRecs=recs.filter(r=>r.incomeYear===iY);
+  const totInc=yRecs.reduce((s,r)=>s+(r.amount||0),0);
+  const netInc=Math.max(0,totInc-ded);
+  const {tax,rateStr,bracket}=calcTax(netInc);
+
+  // year selector
+  const yCard=document.createElement("div");yCard.style.cssText="background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:14px;border:1px solid #e8f0eb";
+  yCard.innerHTML=`<div style="font-size:12px;color:#9abfad;margin-bottom:8px;font-weight:600">選擇收入年度（申報年度 = 收入年 + 1）</div>`;
+  const yBtns=document.createElement("div");yBtns.style.cssText="display:flex;gap:8px";
+  [CY-2,CY-1,CY].forEach(y=>{
+    const on=iY===y;
+    const b=document.createElement("button");
+    b.style.cssText=`flex:1;padding:9px;border-radius:10px;cursor:pointer;font-size:12px;font-weight:${on?800:500};border:2px solid ${on?"#1ab87a":"#e2ebe6"};background:${on?"#e8faf2":"#fff"};color:${on?"#0d7a50":"#8aaa98"}`;
+    b.innerHTML=`<div>${y} 年收入</div><div style="font-size:10px;margin-top:2px;color:${on?"#4a9a70":"#c0d6ca"}">→ ${y+1} 年申報</div>`;
+    b.onclick=()=>{persist(p=>({...p,taxIncomeYear:y}));buildTaxPage();};
+    yBtns.appendChild(b);
+  });
+  yCard.appendChild(yBtns);con.appendChild(yCard);
+
+  // estimate card
+  const estCard=document.createElement("div");estCard.className="card";
+  estCard.innerHTML=`<div style="font-size:13px;font-weight:800;color:#2d4a3e;margin-bottom:4px">🧾 ${iY}年度所得 → ${fY}年申報</div><div style="font-size:11px;color:#9abfad;margin-bottom:14px">以下為試算，實際金額以國稅局資料為準</div>`;
+  const sRow=document.createElement("div");sRow.style.cssText="display:flex;gap:8px;margin-bottom:10px";
+  [["所得總額",fmtN(totInc)],["課稅淨額",fmtN(netInc)]].forEach(([l,v])=>sRow.insertAdjacentHTML("beforeend",`<div style="flex:1;background:#f8fbf9;border-radius:12px;padding:12px 14px;border:1px solid #e2ebe6;min-width:0"><div style="font-size:11px;color:#9abfad;margin-bottom:4px">${l}</div><div style="font-size:15px;font-weight:900;color:#2d4a3e">${v}</div></div>`));
+  estCard.appendChild(sRow);
+
+  // deduction — stable input, re-render only on blur
+  const dW=document.createElement("div");dW.style.cssText="margin-bottom:10px;position:relative";
+  dW.innerHTML=`<div style="font-size:11px;color:#9abfad;margin-bottom:4px">免稅額＋扣除額</div>`;
+  const dW2=document.createElement("div");dW2.style.position="relative";
+  const dPfx=document.createElement("span");dPfx.style.cssText="position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:12px;color:#aac4b5;z-index:1;pointer-events:none";dPfx.textContent="NT$";
+  const dInp=numInp({initRaw:String(ded),style:"width:100%;padding:9px 10px 9px 36px;border-radius:8px;border:1.5px solid #ddeae3;font-size:13px;outline:none;box-sizing:border-box",
+    onBlur:v=>{persist(p=>({...p,taxDeduction:parseInt(v)||0}));buildTaxPage();}});
+  dW2.appendChild(dPfx);dW2.appendChild(dInp);dW.appendChild(dW2);estCard.appendChild(dW);
+
+  const rBox=document.createElement("div");
+  rBox.style.cssText=`background:${tax>0?"#fff5f5":"#e8faf2"};border-radius:12px;padding:14px 16px;border:1px solid ${tax>0?"#fca5a5":"#a8e8c8"}`;
+  rBox.innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-size:11px;color:${tax>0?"#d94f4f":"#1ab87a"};margin-bottom:4px">預估應納稅額（${bracket}）</div><div style="font-size:11px;color:#9abfad">淨額 × ${rateStr} − 累進差額</div></div><div style="font-size:22px;font-weight:900;color:${tax>0?"#d94f4f":"#1ab87a"}">${fmtN(tax)}</div></div>`;
+  estCard.appendChild(rBox);con.appendChild(estCard);
+
+  // records card
+  const recCard=document.createElement("div");recCard.style.cssText="background:#fff;border-radius:16px;padding:16px;margin-bottom:10px;border:1px solid #e8f0eb";
+  recCard.innerHTML=`<div style="font-size:13px;font-weight:700;color:#2d4a3e;margin-bottom:12px">📋 ${iY}年度申報明細</div>`;
+  if(!yRecs.length) recCard.insertAdjacentHTML("beforeend",`<div style="font-size:12px;color:#c0d6ca;text-align:center;padding:12px 0">尚無${iY}年度申報記錄<br><span style="font-size:11px">從「未領獎金」按保存，或在下方手動新增</span></div>`);
+  yRecs.forEach(r=>{
+    const rRow=document.createElement("div");rRow.style.cssText="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid #f0f4f2";
+    rRow.innerHTML=`<div><div style="font-size:13px;color:#1a3329;font-weight:600">${r.name}</div><div style="font-size:11px;color:#9abfad">${r.date||"—"} · ${r.type}</div></div>`;
+    const rR=document.createElement("div");rR.style.cssText="display:flex;align-items:center;gap:8px";
+    rR.innerHTML=`<div style="font-size:13px;font-weight:700;color:#2d4a3e">${fmtN(r.amount)}</div>`;
+    const rD=document.createElement("button");rD.style.cssText="background:none;border:none;color:#ccc;cursor:pointer;font-size:14px;padding:2px 4px";rD.textContent="✕";
+    rD.onclick=()=>dlg(`確定刪除「${r.name}」這筆申報記錄嗎？`,()=>{persist(p=>({...p,taxRecords:(p.taxRecords||[]).filter(x=>x.id!==r.id)}));buildTaxPage();});
+    rR.appendChild(rD);rRow.appendChild(rR);recCard.appendChild(rRow);
+  });
+
+  // manual add — inputs stable
+  const addSec=document.createElement("div");addSec.style.cssText="margin-top:12px;padding-top:12px;border-top:1px solid #f0f4f2";
+  addSec.innerHTML=`<div style="font-size:11px;color:#9abfad;margin-bottom:8px;font-weight:600">＋ 手動新增收入記錄</div>`;
+  const aNInp=document.createElement("input");aNInp.type="text";aNInp.className="inp";aNInp.style.cssText="width:100%;margin-bottom:6px";aNInp.placeholder="名稱（例：12月獎金）";addSec.appendChild(aNInp);
+  const aRow=document.createElement("div");aRow.style.cssText="display:flex;gap:6px;margin-bottom:6px";
+  const aAInp=numInp({className:"inp"});aAInp.style.cssText="flex:2;min-width:0;padding:8px 12px;border-radius:8px;border:1.5px solid #ddeae3;font-size:12px;outline:none";
+  const aDInp=document.createElement("input");aDInp.type="text";aDInp.inputMode="numeric";aDInp.placeholder=`${iY}/MM/DD`;
+  aDInp.style.cssText="flex:2;padding:8px 10px;border-radius:8px;border:1.5px solid #ddeae3;font-size:12px;outline:none;min-width:0;box-sizing:border-box";
+  aDInp.oninput=e=>e.target.value=e.target.value.replace(/[^0-9/]/g,"");
+  const aConf=document.createElement("button");aConf.style.cssText="padding:7px 12px;border-radius:7px;background:#1ab87a;color:#fff;border:none;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap";aConf.textContent="新增";
+  aConf.onclick=()=>{
+    const name=aNInp.value.trim(),amt=raw(aAInp.getRaw()),date=aDInp.value;
+    if(!name||!amt)return;
+    persist(p=>({...p,taxRecords:[...(p.taxRecords||[]),{id:Date.now(),name,amount:amt,date,incomeYear:rocYear(date)??iY,type:"其他"}]}));
+    buildTaxPage();
+  };
+  aRow.appendChild(aAInp);aRow.appendChild(aDInp);aRow.appendChild(aConf);addSec.appendChild(aRow);recCard.appendChild(addSec);con.appendChild(recCard);
+
+  // tax table
+  const ttCard=document.createElement("div");ttCard.style.cssText="background:#fff;border-radius:14px;padding:14px 16px;margin-bottom:8px;border:1px solid #e8f0eb";
+  ttCard.innerHTML=`<div style="font-size:11px;color:#9abfad;margin-bottom:10px;font-weight:700">📊 綜合所得稅率表（課稅所得淨額）</div>`;
+  [["0 ～ 560,000","5%"],["560,001 ～ 1,260,000","12%"],["1,260,001 ～ 2,520,000","20%"],["2,520,001 ～ 4,720,000","30%"],["4,720,001 以上","40%"]].forEach(([range,r])=>{
+    const on=rateStr===r;
+    ttCard.insertAdjacentHTML("beforeend",`<div class="tax-row${on?" on":""}"><span style="font-size:12px;color:${on?"#0d7a50":"#8aaa98"}">${range}</span><span style="font-size:12px;color:${on?"#0d7a50":"#2d4a3e"};font-weight:${on?800:500}">${r}</span></div>`);
+  });
+  con.appendChild(ttCard);
+}
+
+// ════════════════════════════════════════════════════════
+// GOOGLE SHEETS AUTO SYNC
+// ════════════════════════════════════════════════════════
+const GAS_URL="https://script.google.com/macros/s/AKfycbxMhbJECBVTcTwJAjEIcjCTLN9Vn_OtAMaxUO-m5tj1VKt2Zs5KGg5eC0_mh9zSD5nz/exec";
+
+function setSyncStatus(msg,color){
+  const dot=document.getElementById("sync-dot");
+  if(dot){dot.style.background=color||"#c8d8cf";}
+}
+function fmtTime(){
+  const n=new Date();
+  return`${n.getMonth()+1}/${n.getDate()} ${String(n.getHours()).padStart(2,"0")}:${String(n.getMinutes()).padStart(2,"0")}`;
+}
+
+async function autoSync(){
+  setSyncStatus("同步中…","#f59e0b");
+  try{
+    const res=await fetch(GAS_URL,{method:"POST",body:JSON.stringify(store)});
+    const json=await res.json();
+    if(json.ok){
+      const t=fmtTime();
+      store._lastSync=t;
+      try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
+      setSyncStatus("☁️ 已同步 "+t,"#1ab87a");
+      setTimeout(()=>setSyncStatus("☁️ 已同步 "+t,"#c8d8cf"),3000);
+    } else {
+      setSyncStatus("⚠️ 同步失敗（本機已儲存）","#f59e0b");
+    }
+  } catch(e){
+    setSyncStatus("📵 離線中（本機已儲存）","#9abfad");
+  }
+}
+
+// 啟動時從雲端拉一次最新資料
+(async()=>{
+  setSyncStatus("連線中…","#f59e0b");
+  try{
+    const res=await fetch(GAS_URL+"?t="+Date.now());
+    const json=await res.json();
+    if(json.ok&&json.data){
+      // 比較時間戳，雲端較新才覆蓋
+      const cloudTime=json.data._lastSync||"";
+      const localTime=store._lastSync||"";
+      if(cloudTime>localTime){
+        store=json.data;
+        try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
+        buildCalcPage();buildUnpaidPage();buildTaxPage();
+        setSyncStatus("☁️ 已從雲端更新 "+fmtTime(),"#1ab87a");
+        setTimeout(()=>setSyncStatus("☁️ 已同步 "+(store._lastSync||""),"#c8d8cf"),3000);
+      } else {
+        setSyncStatus("☁️ 已同步 "+(store._lastSync||""),"#c8d8cf");
+      }
+    } else {
+      setSyncStatus(store._lastSync?"☁️ 已同步 "+store._lastSync:"尚未同步","#c8d8cf");
+    }
+  } catch(e){
+    setSyncStatus("📵 離線中（本機已儲存）","#9abfad");
+  }
+})();
+
+// ─── init ────────────────────────────────────────────
+buildCalcPage();
+buildUnpaidPage();
+buildTaxPage();
+</script>
+</body>
+</html>
