@@ -736,7 +736,7 @@ async function autoSync(){
   }
 }
 
-// 啟動時從雲端拉一次最新資料
+// 啟動時從雲端拉最新資料（雲端優先）
 (async()=>{
   setSyncStatus("","#f59e0b");
   try{
@@ -744,22 +744,17 @@ async function autoSync(){
     if(res.ok){
       const data=await res.json();
       if(data){
-        const cloudTime=data._lastSync||"";
-        const localTime=store._lastSync||"";
-        if(cloudTime>localTime){
-          store=data;
-          try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
-          buildCalcPage();buildUnpaidPage();buildTaxPage();
-          setSyncStatus("","#0a6640");
-          setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
-        } else {
-          setSyncStatus("","#b0bfb8");
-        }
+        store=data;
+        try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
+        buildCalcPage();buildUnpaidPage();buildTaxPage();
+        setSyncStatus("","#0a6640");
+        setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
       } else {
         setSyncStatus("","#b0bfb8");
       }
     }
   } catch(e){
+    // 離線時用本機資料
     setSyncStatus("","#9abfad");
   }
 })();
