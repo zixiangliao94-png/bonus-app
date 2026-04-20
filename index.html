@@ -120,7 +120,7 @@ function persist(fn){
   store=typeof fn==="function"?fn(store):fn;
   try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
   clearTimeout(_syncTimer);
-  _syncTimer=setTimeout(()=>autoSync(),10000);
+  _syncTimer=setTimeout(()=>autoSync(),3000);
 }
 
 // ─── utils ───────────────────────────────────────────────
@@ -701,9 +701,9 @@ function buildTaxPage(){
 }
 
 // ════════════════════════════════════════════════════════
-// GOOGLE SHEETS AUTO SYNC
+// FIREBASE REALTIME DATABASE SYNC
 // ════════════════════════════════════════════════════════
-const GAS_URL="https://script.google.com/macros/s/AKfycbxMhbJECBVTcTwJAjEIcjCTLN9Vn_OtAMaxUO-m5tj1VKt2Zs5KGg5eC0_mh9zSD5nz/exec";
+const FB_URL="https://bonus-app-334de-default-rtdb.asia-southeast1.firebasedatabase.app/store.json";
 
 function setSyncStatus(msg,color){
   const dot=document.getElementById("sync-dot");
@@ -715,52 +715,52 @@ function fmtTime(){
 }
 
 async function autoSync(){
-  setSyncStatus("同步中","#f59e0b");
+  setSyncStatus("","#f59e0b");
   try{
-    const payload=JSON.stringify(store);
-    const res=await fetch(GAS_URL,{
-      method:"POST",
-      headers:{"Content-Type":"text/plain"},
-      body:payload
+    const res=await fetch(FB_URL,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(store)
     });
-    const json=await res.json();
-    if(json.ok){
+    if(res.ok){
       const t=fmtTime();
       store._lastSync=t;
       try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
-      setSyncStatus("ok","#0a6640");
+      setSyncStatus("","#0a6640");
       setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
     } else {
-      setSyncStatus("fail","#f59e0b");
+      setSyncStatus("","#f59e0b");
     }
   } catch(e){
-    setSyncStatus("offline","#9abfad");
+    setSyncStatus("","#9abfad");
   }
 }
 
 // 啟動時從雲端拉一次最新資料
 (async()=>{
-  setSyncStatus("connecting","#f59e0b");
+  setSyncStatus("","#f59e0b");
   try{
-    const res=await fetch(GAS_URL+"?t="+Date.now());
-    const json=await res.json();
-    if(json.ok&&json.data){
-      const cloudTime=json.data._lastSync||"";
-      const localTime=store._lastSync||"";
-      if(cloudTime>localTime){
-        store=json.data;
-        try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
-        buildCalcPage();buildUnpaidPage();buildTaxPage();
-        setSyncStatus("ok","#0a6640");
-        setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
+    const res=await fetch(FB_URL+"?t="+Date.now());
+    if(res.ok){
+      const data=await res.json();
+      if(data){
+        const cloudTime=data._lastSync||"";
+        const localTime=store._lastSync||"";
+        if(cloudTime>localTime){
+          store=data;
+          try{localStorage.setItem(KEY,JSON.stringify(store))}catch{}
+          buildCalcPage();buildUnpaidPage();buildTaxPage();
+          setSyncStatus("","#0a6640");
+          setTimeout(()=>setSyncStatus("","#b0bfb8"),3000);
+        } else {
+          setSyncStatus("","#b0bfb8");
+        }
       } else {
         setSyncStatus("","#b0bfb8");
       }
-    } else {
-      setSyncStatus("","#b0bfb8");
     }
   } catch(e){
-    setSyncStatus("offline","#9abfad");
+    setSyncStatus("","#9abfad");
   }
 })();
 
